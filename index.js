@@ -6,68 +6,71 @@ const PORT=3000;
 
 app.use(express.json());
 app.post('/api/register',async(req,res)=>{
-    const {username,password}=req.body;
-    const result=await axios.post('http://192.168.137.72:8081/register',{username,password});
-    if(result.status===201){
-        res.json({message:'Registration successful'});
-    }
-    else{
-        res.status(400).json({message:'Registration failed'});
+    try {
+        const {username,password}=req.body;
+        await axios.post('http://192.168.137.72:8081/register',{username,password});
+        return res.status(201).json({message:'Registration successful'})
+    } catch (error) {
+        return res.status(400).json({message:'Registration failed'});
     }
 });
 
 app.post('/api/login',async(req,res)=>{
-    const {username,password}=req.body;
-    const verify=await axios.post('http://192.168.137.72:8081/login',{username,password});
-    if(verify.status===200){
-        res.json({message:'Login successful'});
-    }
-    else{
-        res.status(401).json({message:'Invalid credentials'});
+    try {
+        const {username,password}=req.body;
+        await axios.post('http://192.168.137.72:8081/login',{username,password});
+        return res.json({message:'Login successful'});
+    } catch (error) {
+        return res.status(401).json({message:'Invalid credentials'});
     }
 })
 
 app.post('/api/booking',async(req,res)=>{
     const {userId,tourId}=req.body;
-    const user=await axios.get("getuserbyid/${userId}");
-    if(!user){
-        res.status(404).json({message:'User not found'});
+    try {
+        await axios.get(`http://192.168.137.72:8081/users/${userId}`);
+    } catch (error) {
+        return res.status(404).json({message:'User not found'});
     }
     
-    const tour=await axios.get("gettourbyid/${tourId}");
-    if(!tour){
-        res.status(404).json({message:'Tour not found'});
+    try {
+        await axios.get(`http://192.168.137.233:8082/tours/${tourId}`);
+    } catch (error) {
+        return res.status(404).json({message:'Tour not found'});
     }
 
-    const booking=await axios.post('/createbooking',{userId,tourId});
-    if(!booking){
-        res.status(500).json({message:'Booking failed'});
+    try{
+        await axios.post('/createbooking',{userId,tourId});
+    }
+    catch(error){
+        return res.status(500).json({message:'Booking failed'});
     }
 
-    const payment=await axios.post('/processpayment',{userId,tourId});
-    if(!payment){
-        res.status(500).json({message:'Payment failed'});
-    }
-
-    res.status(200).json({message:'Payment successful'});    
+    try {
+        await axios.post('/processpayment',{userId,tourId});
+        return res.status(200).json({message:'Payment successful'});     
+    } catch (error) {
+        return res.status(500).json({message:'Payment failed'});
+    } 
 });
 
 app.get('/api/tours',async(req,res)=>{
-    const tours=await axios.get('http://192.168.137.233:8082/tours');
-    if(!tours){
-        res.status(500).json({message:'Failed to retrieve tours'});
+    try {
+        const tours=await axios.get('http://192.168.137.233:8082/tours');
+        return res.status(200).json(tours.data);
+    } catch (error) {
+        return res.status(500).json({message:'Failed to retrieve tours'});
     }
-    res.status(200).json(tours.data);
 });
 
 app.get('/api/tours/:id',async(req,res)=>{
-    const tourId=req.params.id;
-    const tourData=await axios.get("http://192.168.137.233:8082/tours/${tourId}");
-    if(!tourData){
-        res.status(404).json({message:'Tour not found'});
+    try {
+        const tourId=req.params.id;
+        const tourData=await axios.get(`http://192.168.137.233:8082/tours/${tourId}`);
+        return res.status(200).json(tourData.data);
+    } catch (error) {
+        return res.status(404).json({message:'Tour not found'});
     }
-
-    res.status(200).json(tourData.data);
 });
 
 app.listen(PORT||3000,()=>{
